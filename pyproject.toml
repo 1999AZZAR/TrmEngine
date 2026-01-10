@@ -1,0 +1,23 @@
+[project]
+name = "trmengine"
+version = "0.1.0"
+description = "The Recursive Reasoning Engine - A high-precision logic offloading server that replaces verbose Chain-of-Thought with high-speed latent recursion"
+readme = "README.md"
+authors = [
+    { name = "1999AZZAR", email = "azzar.mr.zs@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.128.0",
+    "numpy>=2.4.1",
+    "onnxruntime>=1.23.2",
+    "uvicorn>=0.40.0",
+    "zod>=0.8.0",
+]
+
+[project.scripts]
+trmengine = "trmengine.server:main"
+
+[build-system]
+requires = ["uv_build>=0.9.24,<0.10.0"]
+build-backend = "uv_build"

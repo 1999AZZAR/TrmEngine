@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "trm-engine": {
+      "command": "uv",
+      "args": ["run", "--project", "/path/to/TrmEngine", "python", "-m", "trmengine.main"],
+      "env": {
+        "TRM_MODEL_PATH": "/opt/models/trm_v1.onnx",
+        "RECURSION_LIMIT": "16",
+        "EMBEDDING_DIM": "512"
+      }
+    }
+  }
+}
