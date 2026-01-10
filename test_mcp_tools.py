@@ -87,10 +87,13 @@ def test_core_components():
 async def test_mcp_server_registration():
     """Test that MCP server is properly configured."""
     try:
-        from trmengine.server import server, MCPServer
+        from trmengine import MCPServer, get_mcp_server
 
         print("\nTesting MCP Server Configuration")
         print("=" * 35)
+
+        # Get server instance
+        server = get_mcp_server()
 
         # Check that MCP server exists and has expected attributes
         assert isinstance(server, MCPServer), "Server is not an MCPServer instance"

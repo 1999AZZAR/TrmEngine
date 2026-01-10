@@ -553,12 +553,10 @@ class MCPServer:
             sys.exit(1)
 
 
-# Global server instance
-server = MCPServer()
-
-
 async def main():
     """Main entry point for MCP server."""
+    # Create server instance after logging is redirected
+    server = MCPServer()
     await server.run_stdio_server()
 
 

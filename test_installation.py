@@ -15,7 +15,7 @@ def test_imports():
     """Test that all modules can be imported."""
     try:
         from trmengine.core import TRMLogicCore, TextLatentBridge
-        from trmengine.server import server, MCPServer
+        from trmengine import MCPServer, get_mcp_server
         print("✓ All imports successful")
         return True
     except ImportError as e:
@@ -59,9 +59,10 @@ def test_core_functionality():
 def test_mcp_tools():
     """Test MCP server setup."""
     try:
-        from trmengine.server import server, MCPServer
+        from trmengine import MCPServer, get_mcp_server
 
-        # Check that MCP server is properly instantiated
+        # Get server instance and check that MCP server is properly configured
+        server = get_mcp_server()
         assert isinstance(server, MCPServer), "Server is not an MCPServer instance"
         assert hasattr(server, 'tools'), "Server missing tools registry"
         assert hasattr(server, 'run_stdio_server'), "Server missing run_stdio_server method"

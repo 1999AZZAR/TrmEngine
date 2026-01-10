@@ -8,7 +8,7 @@ Run the TrmEngine MCP server for recursive reasoning.
 import sys
 import os
 import asyncio
-from .server import server
+from . import get_mcp_server
 
 
 def main():
@@ -21,6 +21,7 @@ def main():
     print("-" * 50, file=sys.stderr)
 
     try:
+        server = get_mcp_server()
         asyncio.run(server.run_stdio_server())
     except KeyboardInterrupt:
         print("\nShutting down TrmEngine...", file=sys.stderr)
