@@ -225,7 +225,9 @@ class MCPServer:
         return {
             "protocolVersion": MCP_PROTOCOL_VERSION,
             "capabilities": {
-                "tools": {}
+                "tools": {},
+                "resources": {},
+                "prompts": {}
             },
             "serverInfo": {
                 "name": "TrmEngine",
@@ -478,6 +480,18 @@ class MCPServer:
 
         return path_summary
 
+    async def handle_ping(self) -> Dict[str, Any]:
+        """Handle MCP ping request for health checks."""
+        return {}
+
+    async def handle_resources_list(self) -> Dict[str, Any]:
+        """Handle resources/list request (not implemented)."""
+        return {"resources": []}
+
+    async def handle_prompts_list(self) -> Dict[str, Any]:
+        """Handle prompts/list request (not implemented)."""
+        return {"prompts": []}
+
     async def handle_request(self, request: Dict[str, Any]) -> Dict[str, Any]:
         """Handle incoming MCP request."""
         try:
@@ -496,10 +510,16 @@ class MCPServer:
             # Route to appropriate handler
             if method == "initialize":
                 result = await self.handle_initialize(params)
+            elif method == "ping":
+                result = await self.handle_ping()
             elif method == "tools/list":
                 result = await self.handle_tools_list()
             elif method == "tools/call":
                 result = await self.handle_tools_call(params)
+            elif method == "resources/list":
+                result = await self.handle_resources_list()
+            elif method == "prompts/list":
+                result = await self.handle_prompts_list()
             else:
                 return self.create_error_response(
                     request_id,
