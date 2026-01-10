@@ -13,19 +13,20 @@ from .server import server
 
 def main():
     """Main entry point for TrmEngine MCP server."""
-    print("Starting TrmEngine - The Recursive Reasoning Engine")
-    print(f"Model Path: {os.getenv('TRM_MODEL_PATH', 'default (functional)')}")
-    print(f"Recursion Limit: {os.getenv('RECURSION_LIMIT', '16')}")
-    print(f"Embedding Dimensions: {os.getenv('EMBEDDING_DIM', '512')}")
-    print("-" * 50)
+    # Log to stderr to avoid interfering with JSON-RPC on stdout
+    print("Starting TrmEngine - The Recursive Reasoning Engine", file=sys.stderr)
+    print(f"Model Path: {os.getenv('TRM_MODEL_PATH', 'default (functional)')}", file=sys.stderr)
+    print(f"Recursion Limit: {os.getenv('RECURSION_LIMIT', '16')}", file=sys.stderr)
+    print(f"Embedding Dimensions: {os.getenv('EMBEDDING_DIM', '512')}", file=sys.stderr)
+    print("-" * 50, file=sys.stderr)
 
     try:
         asyncio.run(server.run_stdio_server())
     except KeyboardInterrupt:
-        print("\nShutting down TrmEngine...")
+        print("\nShutting down TrmEngine...", file=sys.stderr)
         sys.exit(0)
     except Exception as e:
-        print(f"Error running TrmEngine: {e}")
+        print(f"Error running TrmEngine: {e}", file=sys.stderr)
         sys.exit(1)
 
 
