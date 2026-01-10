@@ -530,8 +530,10 @@ class MCPServer:
             return self.create_response(request_id, result)
 
         except Exception as e:
+            # If we can't get the request id, use null as per JSON-RPC 2.0 spec
+            request_id = request.get("id") if isinstance(request, dict) else None
             return self.create_error_response(
-                request.get("id"),
+                request_id,
                 -32603,
                 f"Internal error: {str(e)}"
             )
@@ -561,9 +563,15 @@ class MCPServer:
                     print(response_json, flush=True)
 
                 except json.JSONDecodeError as e:
-                    error_response = self.create_error_response(
-                        None, -32700, f"Parse error: {str(e)}"
-                    )
+                    # For JSON parse errors, send error with null id as per JSON-RPC 2.0 spec
+                    error_response = {
+                        "jsonrpc": JSONRPC_VERSION,
+                        "id": None,
+                        "error": {
+                            "code": -32700,
+                            "message": f"Parse error: {str(e)}"
+                        }
+                    }
                     print(json.dumps(error_response), flush=True)
 
         except KeyboardInterrupt:
