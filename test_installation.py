@@ -15,7 +15,7 @@ def test_imports():
     """Test that all modules can be imported."""
     try:
         from trmengine.core import TRMLogicCore, TextLatentBridge
-        from trmengine.server import logical_recursion, state_verification, latent_projection
+        from trmengine.server import server, MCPServer
         print("✓ All imports successful")
         return True
     except ImportError as e:
@@ -38,9 +38,10 @@ def test_core_functionality():
 
         # Test refinement
         initial_y = np.zeros(512)
-        refined_y, score = trm.refine_thought(latent, initial_y)
+        refined_y, convergence_score, logical_quality = trm.refine_thought(latent, initial_y)
         assert refined_y.shape == (512,), f"Expected shape (512,), got {refined_y.shape}"
-        assert 0.0 <= score <= 1.0, f"Score {score} out of range [0,1]"
+        assert 0.0 <= convergence_score <= 1.0, f"Convergence score {convergence_score} out of range [0,1]"
+        assert 0.0 <= logical_quality <= 1.0, f"Logical quality {logical_quality} out of range [0,1]"
 
         # Test summary
         summary = bridge.latent_to_summary(refined_y)
@@ -58,15 +59,21 @@ def test_core_functionality():
 def test_mcp_tools():
     """Test MCP server setup."""
     try:
-        from trmengine.server import mcp
-        import inspect
+        from trmengine.server import server, MCPServer
 
-        # Check that MCP server is properly configured
-        assert hasattr(mcp, 'tool'), "MCP server missing tool decorator"
-        assert hasattr(mcp, 'run'), "MCP server missing run method"
+        # Check that MCP server is properly instantiated
+        assert isinstance(server, MCPServer), "Server is not an MCPServer instance"
+        assert hasattr(server, 'tools'), "Server missing tools registry"
+        assert hasattr(server, 'run_stdio_server'), "Server missing run_stdio_server method"
 
-        # Check that tools are registered (we can't easily test the decorated functions directly)
-        # The decorators register them with the MCP server, so we verify the server exists
+        # Check that tools are registered
+        expected_tools = ['logical_recursion', 'state_verification', 'latent_projection']
+        registered_tools = list(server.tools.keys())
+        for tool in expected_tools:
+            assert tool in registered_tools, f"Tool '{tool}' not registered"
+
+        assert len(server.tools) == 3, f"Expected 3 tools, got {len(server.tools)}"
+
         print("✓ MCP server setup tests passed")
         return True
 

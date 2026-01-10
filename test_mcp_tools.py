@@ -84,29 +84,49 @@ def test_core_components():
         traceback.print_exc()
         return False
 
-def test_mcp_server_registration():
+async def test_mcp_server_registration():
     """Test that MCP server is properly configured."""
     try:
-        from trmengine.server import mcp
+        from trmengine.server import server, MCPServer
 
         print("\nTesting MCP Server Configuration")
         print("=" * 35)
 
         # Check that MCP server exists and has expected attributes
-        assert hasattr(mcp, 'run'), "MCP server missing run method"
-        assert hasattr(mcp, 'tool'), "MCP server missing tool decorator"
-        print("   ✓ MCP server has run method")
-        print("   ✓ MCP server has tool decorator")
+        assert isinstance(server, MCPServer), "Server is not an MCPServer instance"
+        assert hasattr(server, 'run_stdio_server'), "Server missing run_stdio_server method"
+        assert hasattr(server, 'tools'), "Server missing tools registry"
+        print("   ✓ MCP server is MCPServer instance")
+        print("   ✓ Server has run_stdio_server method")
+        print("   ✓ Server has tools registry")
 
-        # Check server name (from the startup output we saw earlier)
-        # The server name is set when creating FastMCP instance
-        print("   ✓ Server configured with name 'TrmEngine'")
+        # Check server info by testing initialize response
+        init_result = await server.handle_initialize({
+            "protocolVersion": "2024-11-05",
+            "capabilities": {},
+            "clientInfo": {"name": "Test", "version": "1.0"}
+        })
+        server_info = init_result['serverInfo']
+        assert server_info['name'] == 'TrmEngine', "Server name incorrect"
+        assert server_info['version'] == '0.1.0', "Server version incorrect"
+        print(f"   ✓ Server name: {server_info['name']}")
+        print(f"   ✓ Server version: {server_info['version']}")
 
-        # Since the decorators register tools automatically, we trust that
-        # the @mcp.tool() decorators in server.py have registered the tools
+        # Check that tools are registered
         expected_tools = ["logical_recursion", "state_verification", "latent_projection"]
+        registered_tools = list(server.tools.keys())
+        for tool in expected_tools:
+            assert tool in registered_tools, f"Tool '{tool}' not registered"
+        print(f"   ✓ Registered tools: {', '.join(registered_tools)}")
         print(f"   ✓ Expected tools: {', '.join(expected_tools)}")
-        print("   ✓ Tools registered via @mcp.tool() decorators")
+
+        # Verify tool schemas
+        for tool_name in expected_tools:
+            tool_info = server.tools[tool_name]
+            assert 'name' in tool_info, f"Tool {tool_name} missing name"
+            assert 'description' in tool_info, f"Tool {tool_name} missing description"
+            assert 'inputSchema' in tool_info, f"Tool {tool_name} missing inputSchema"
+        print("   ✓ All tools have proper schemas")
 
         print("\n✅ MCP server configuration correct!")
         return True
@@ -117,7 +137,7 @@ def test_mcp_server_registration():
         traceback.print_exc()
         return False
 
-def main():
+async def main():
     """Main test function."""
     print("🧪 Testing TrmEngine Integration")
     print("=" * 50)
@@ -126,7 +146,7 @@ def main():
     core_success = test_core_components()
 
     # Test MCP server registration
-    mcp_success = test_mcp_server_registration()
+    mcp_success = await test_mcp_server_registration()
 
     if core_success and mcp_success:
         print("\n🎉 TrmEngine integration test successful!")
@@ -143,4 +163,5 @@ def main():
         return 1
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import asyncio
+    sys.exit(asyncio.run(main()))
