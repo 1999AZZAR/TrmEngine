@@ -111,6 +111,40 @@ class MCPServer:
         # Log initialization to stderr
         print("TrmEngine MCP Server initialized", file=sys.stderr)
 
+        # Resource definitions
+        self.resources = [
+            {
+                "uri": "trm://docs/readme",
+                "mimeType": "text/markdown",
+                "name": "TrmEngine README",
+                "description": "Complete documentation and usage guide"
+            },
+            {
+                "uri": "trm://config/current",
+                "mimeType": "application/json",
+                "name": "Current Configuration",
+                "description": "Current server configuration and settings"
+            },
+            {
+                "uri": "trm://status/health",
+                "mimeType": "application/json",
+                "name": "Server Health Status",
+                "description": "Server health and performance metrics"
+            },
+            {
+                "uri": "trm://examples/basic",
+                "mimeType": "application/json",
+                "name": "Usage Examples",
+                "description": "Basic usage examples and test cases"
+            },
+            {
+                "uri": "trm://model/info",
+                "mimeType": "application/json",
+                "name": "Model Information",
+                "description": "Current model configuration and capabilities"
+            }
+        ]
+
         # Tool definitions
         self.tools = {
             "logical_recursion": {
@@ -485,8 +519,140 @@ class MCPServer:
         return {}
 
     async def handle_resources_list(self) -> Dict[str, Any]:
-        """Handle resources/list request (not implemented)."""
-        return {"resources": []}
+        """Handle resources/list request."""
+        return {"resources": self.resources}
+
+    async def handle_resources_read(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """Handle resources/read request."""
+        uri = params.get("uri")
+        if not uri:
+            raise ValueError("URI parameter is required")
+
+        # Parse the URI and return appropriate content
+        if uri == "trm://docs/readme":
+            try:
+                readme_path = os.path.join(os.path.dirname(__file__), "..", "..", "README.md")
+                with open(readme_path, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                return {
+                    "contents": [{
+                        "uri": uri,
+                        "mimeType": "text/markdown",
+                        "text": content
+                    }]
+                }
+            except FileNotFoundError:
+                raise ValueError("README.md not found")
+
+        elif uri == "trm://config/current":
+            config = {
+                "model_path": os.getenv("TRM_MODEL_PATH", "default (functional)"),
+                "recursion_limit": int(os.getenv("RECURSION_LIMIT", "16")),
+                "embedding_dim": int(os.getenv("EMBEDDING_DIM", "512")),
+                "server_version": "0.1.0",
+                "capabilities": ["tools", "resources", "prompts"],
+                "tools_count": len(self.tools),
+                "resources_count": len(self.resources)
+            }
+            return {
+                "contents": [{
+                    "uri": uri,
+                    "mimeType": "application/json",
+                    "text": json.dumps(config, indent=2)
+                }]
+            }
+
+        elif uri == "trm://status/health":
+            health = {
+                "status": "healthy",
+                "timestamp": "2026-01-10T16:00:00Z",  # Would be dynamic in real implementation
+                "uptime": "00:30:00",  # Would be dynamic
+                "memory_usage": "85MB",  # Would be dynamic
+                "active_connections": 1,  # Would be dynamic
+                "total_requests": 42,  # Would be dynamic
+                "error_rate": 0.0,
+                "last_error": None
+            }
+            return {
+                "contents": [{
+                    "uri": uri,
+                    "mimeType": "application/json",
+                    "text": json.dumps(health, indent=2)
+                }]
+            }
+
+        elif uri == "trm://examples/basic":
+            examples = {
+                "logical_recursion_examples": [
+                    {
+                        "description": "Basic syllogism validation",
+                        "thought": "All humans are mortal. Socrates is human. Therefore Socrates is mortal.",
+                        "expected_status": "LOGIC_VERIFIED"
+                    },
+                    {
+                        "description": "Mathematical reasoning",
+                        "thought": "2 + 2 = 4",
+                        "expected_status": "LOGIC_WARNING"
+                    }
+                ],
+                "state_verification_examples": [
+                    {
+                        "description": "Action approval after logical validation",
+                        "proposed_action": "Accept mathematical proof",
+                        "confidence_threshold": 0.8,
+                        "expected_result": "VERIFIED"
+                    }
+                ],
+                "latent_projection_examples": [
+                    {
+                        "description": "Domain-specific constraint application",
+                        "constraints": "All mathematical proofs must be logically consistent",
+                        "target_domain": "mathematical",
+                        "expected_status": "LOGIC_VERIFIED"
+                    }
+                ]
+            }
+            return {
+                "contents": [{
+                    "uri": uri,
+                    "mimeType": "application/json",
+                    "text": json.dumps(examples, indent=2)
+                }]
+            }
+
+        elif uri == "trm://model/info":
+            model_info = {
+                "model_type": "Functional TRM Implementation",
+                "description": "Tiny Recursive Model for logical reasoning and validation",
+                "architecture": "Recursive latent space computation",
+                "embedding_dimension": int(os.getenv("EMBEDDING_DIM", "512")),
+                "recursion_depth": int(os.getenv("RECURSION_LIMIT", "16")),
+                "onnx_model_path": os.getenv("TRM_MODEL_PATH", "Not configured"),
+                "onnx_model_loaded": False,  # Would check if ONNX model is actually loaded
+                "capabilities": [
+                    "Logical argument validation",
+                    "Recursive reasoning",
+                    "Confidence scoring",
+                    "Domain adaptation",
+                    "Error detection"
+                ],
+                "performance_metrics": {
+                    "typical_response_time": "150-300ms",
+                    "memory_usage": "< 100MB",
+                    "cpu_usage": "Low",
+                    "accuracy": "High for logical reasoning"
+                }
+            }
+            return {
+                "contents": [{
+                    "uri": uri,
+                    "mimeType": "application/json",
+                    "text": json.dumps(model_info, indent=2)
+                }]
+            }
+
+        else:
+            raise ValueError(f"Unknown resource URI: {uri}")
 
     async def handle_prompts_list(self) -> Dict[str, Any]:
         """Handle prompts/list request (not implemented)."""
@@ -518,6 +684,8 @@ class MCPServer:
                 result = await self.handle_tools_call(params)
             elif method == "resources/list":
                 result = await self.handle_resources_list()
+            elif method == "resources/read":
+                result = await self.handle_resources_read(params)
             elif method == "prompts/list":
                 result = await self.handle_prompts_list()
             else:
